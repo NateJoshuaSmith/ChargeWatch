@@ -1,10 +1,18 @@
 import { prisma } from "../db/prisma.js";
-import { ReminderStatus } from "../generated/prisma/enums.js";
+import {
+  ReminderStatus,
+  SubscriptionStatus,
+} from "../generated/prisma/enums.js";
 import { SubscriptionNotFoundError } from "./subscription.service.js";
 import { ReminderSendError, sendSms } from "./twilio.service.js";
 
 const CHANNEL_SMS = "sms";
 const SEND_FAILED_ERROR = "send_failed";
+
+const DUE_STATUSES: SubscriptionStatus[] = [
+  SubscriptionStatus.ACTIVE,
+  SubscriptionStatus.TRIAL,
+];
 
 export class PhoneNumberRequiredError extends Error {
   readonly statusCode = 400;
@@ -43,37 +51,77 @@ export async function sendRenewalReminder(
     throw new PhoneNumberRequiredError();
   }
 
-  const renewalDate = formatRenewalDate(subscription.nextRenewalDate);
-  const amount = (subscription.amountCents / 100).toFixed(2);
-  const body = `ChargeWatch reminder: ${subscription.name} renews on ${renewalDate} for ${amount} ${subscription.currency}.`;
+  return deliverReminder(
+    subscription.id,
+    subscription.nextRenewalDate,
+    user.phoneNumber,
+    reminderMessage(subscription),
+  );
+}
 
+export async function sendDueReminders(): Promise<{
+  due: number;
+  sent: number;
+  failed: number;
+}> {
+  const due = await findDueSubscriptions(new Date());
+  let sent = 0;
+  let failed = 0;
+
+  for (const subscription of due) {
+    const phoneNumber = subscription.user.phoneNumber;
+    if (phoneNumber === null) {
+      throw new Error("Due reminder is missing a phone number.");
+    }
+
+    try {
+      await deliverReminder(
+        subscription.id,
+        subscription.nextRenewalDate,
+        phoneNumber,
+        reminderMessage(subscription),
+      );
+      sent += 1;
+    } catch (error: unknown) {
+      if (error instanceof ReminderSendError) {
+        failed += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  return { due: due.length, sent, failed };
+}
+
+async function deliverReminder(
+  subscriptionId: string,
+  renewalDate: Date,
+  phoneNumber: string,
+  body: string,
+) {
   let message: { sid: string; status: string };
 
   try {
-    message = await sendSms(user.phoneNumber, body);
+    message = await sendSms(phoneNumber, body);
   } catch (error: unknown) {
     if (error instanceof ReminderSendError) {
-      await upsertReminder(subscription.id, subscription.nextRenewalDate, {
+      await upsertReminder(subscriptionId, renewalDate, {
         status: ReminderStatus.FAILED,
         channel: CHANNEL_SMS,
         sentAt: null,
         error: SEND_FAILED_ERROR,
       });
-      throw error;
     }
     throw error;
   }
 
-  const reminder = await upsertReminder(
-    subscription.id,
-    subscription.nextRenewalDate,
-    {
-      status: ReminderStatus.SENT,
-      channel: CHANNEL_SMS,
-      sentAt: new Date(),
-      error: null,
-    },
-  );
+  const reminder = await upsertReminder(subscriptionId, renewalDate, {
+    status: ReminderStatus.SENT,
+    channel: CHANNEL_SMS,
+    sentAt: new Date(),
+    error: null,
+  });
 
   return {
     reminder: {
@@ -86,6 +134,78 @@ export async function sendRenewalReminder(
     },
     message,
   };
+}
+
+function reminderMessage(subscription: {
+  name: string;
+  amountCents: number;
+  currency: string;
+  nextRenewalDate: Date;
+}): string {
+  const renewalDate = formatRenewalDate(subscription.nextRenewalDate);
+  const amount = (subscription.amountCents / 100).toFixed(2);
+  return `ChargeWatch reminder: ${subscription.name} renews on ${renewalDate} for ${amount} ${subscription.currency}.`;
+}
+
+async function findDueSubscriptions(now: Date) {
+  const today = utcDate(now);
+  const rows = await prisma.subscription.findMany({
+    where: {
+      status: { in: DUE_STATUSES },
+      user: { phoneNumber: { not: null } },
+      nextRenewalDate: { gte: today },
+    },
+    select: {
+      id: true,
+      name: true,
+      amountCents: true,
+      currency: true,
+      nextRenewalDate: true,
+      user: {
+        select: { phoneNumber: true, reminderDaysBefore: true },
+      },
+      reminders: {
+        where: { status: ReminderStatus.SENT },
+        select: { renewalDate: true },
+      },
+    },
+    orderBy: { nextRenewalDate: "asc" },
+  });
+
+  return rows.filter((row) => isDue(row, today));
+}
+
+function isDue(
+  row: {
+    nextRenewalDate: Date;
+    user: { reminderDaysBefore: number };
+    reminders: { renewalDate: Date }[];
+  },
+  today: Date,
+): boolean {
+  const renewalDate = formatRenewalDate(row.nextRenewalDate);
+  const start = formatRenewalDate(today);
+  const end = formatRenewalDate(addUtcDays(today, row.user.reminderDaysBefore));
+
+  if (renewalDate < start || renewalDate > end) {
+    return false;
+  }
+
+  return !row.reminders.some(
+    (reminder) => formatRenewalDate(reminder.renewalDate) === renewalDate,
+  );
+}
+
+function utcDate(now: Date): Date {
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+}
+
+function addUtcDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result;
 }
 
 async function upsertReminder(

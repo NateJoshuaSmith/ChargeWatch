@@ -85,6 +85,22 @@ function parseJwtSecret(rawSecret: string | undefined): string {
   return trimmed;
 }
 
+function parseCronSecret(rawSecret: string | undefined): string | null {
+  if (rawSecret === undefined || rawSecret.trim() === "") {
+    return null;
+  }
+
+  const trimmed = rawSecret.trim();
+
+  if (trimmed.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      `Invalid CRON_SECRET. CRON_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters.`,
+    );
+  }
+
+  return trimmed;
+}
+
 export type TwilioConfig = {
   accountSid: string;
   authToken: string;
@@ -109,6 +125,7 @@ function parseTwilioConfig(): TwilioConfig | null {
 export const port = parsePort(process.env.PORT);
 export const databaseUrl = parseDatabaseUrl(process.env.DATABASE_URL);
 export const jwtSecret = parseJwtSecret(process.env.JWT_SECRET);
+export const cronSecret = parseCronSecret(process.env.CRON_SECRET);
 export const frankfurterBaseUrl = parseFrankfurterBaseUrl(
   process.env.FRANKFURTER_BASE_URL,
 );
