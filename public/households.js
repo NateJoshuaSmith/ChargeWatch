@@ -21,6 +21,7 @@ window.createHouseholds = function (helpers) {
 
   let socket = null;
   let householdIds = [];
+  let joinedIds = [];
   let latestLoad = 0;
   let refreshTimer = null;
 
@@ -183,15 +184,19 @@ window.createHouseholds = function (helpers) {
 
   // The button stays disabled while the request runs, so a double click can't send it twice.
   async function runAction(button, action) {
+    const token = helpers.getToken();
     showError("");
     button.disabled = true;
     try {
       const changed = await action();
-      if (changed) {
+      // Do nothing more if the person signed out while the request was running.
+      if (changed && helpers.getToken() === token) {
         await helpers.refresh();
       }
     } catch (err) {
-      showError(err.message);
+      if (helpers.getToken() === token) {
+        showError(err.message);
+      }
     } finally {
       button.disabled = false;
     }
@@ -256,13 +261,12 @@ window.createHouseholds = function (helpers) {
     // "connect" also fires after a lost connection comes back, so rooms are joined again.
     socket.on("connect", function () {
       liveStatus.textContent = "Live updates on";
+      joinedIds = [];
       joinRooms();
     });
     socket.on("disconnect", function () {
       liveStatus.textContent = "Live updates off";
     });
-    // Catch up on anything missed while the connection was down.
-    socket.io.on("reconnect", refreshSoon);
 
     for (const eventName of Object.keys(LIVE_MESSAGES)) {
       socket.on(eventName, function () {
@@ -272,13 +276,22 @@ window.createHouseholds = function (helpers) {
     }
   }
 
+  // Joins only new rooms, then refreshes to catch anything that changed before joining.
   function joinRooms() {
     if (!socket.connected) {
       return;
     }
+
+    // Forget households you were removed from, so joining them again works.
+    joinedIds = joinedIds.filter(function (id) {
+      return householdIds.includes(id);
+    });
+
     for (const householdId of householdIds) {
-      // The server replies to every join, and only lets members in.
-      socket.emit("household:join", { householdId }, function () {});
+      if (!joinedIds.includes(householdId)) {
+        joinedIds.push(householdId);
+        socket.emit("household:join", { householdId }, refreshSoon);
+      }
     }
   }
 
@@ -299,6 +312,7 @@ window.createHouseholds = function (helpers) {
       socket = null;
     }
     householdIds = [];
+    joinedIds = [];
     householdsList.textContent = "";
     householdsEmpty.hidden = true;
     liveStatus.textContent = "";

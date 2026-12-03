@@ -490,6 +490,11 @@
 
   // quiet is true for live updates, so the loading message doesn't flash.
   async function loadDashboard(quiet) {
+    // An add or delete can finish after signing out. Stay on the sign in form then.
+    if (!getToken()) {
+      return;
+    }
+
     latestLoad += 1;
     const thisLoad = latestLoad;
 
