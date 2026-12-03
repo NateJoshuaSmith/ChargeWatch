@@ -6,6 +6,7 @@ import meRoutes from "./routes/me.routes.js";
 import subscriptionRoutes from "./routes/subscription.routes.js";
 import householdRoutes from "./routes/household.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import jobRoutes from "./routes/job.routes.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -27,6 +28,7 @@ app.use("/api/me", meRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
 app.use("/api/households", householdRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/jobs", jobRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
