@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChargeWatch</title>
+    <link rel="stylesheet" href="/dashboard.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <h1 class="brand">ChargeWatch</h1>
+        <button type="button" id="sign-out" class="button button-quiet" hidden>
+          Sign out
+        </button>
+      </header>
+
+      <p id="wake-message" class="banner" hidden role="status">
+        Waking up the server. This can take 30 seconds.
+      </p>
+
+      <p id="global-error" class="banner banner-error" hidden role="alert"></p>
+
+      <section id="auth-view" class="panel" hidden>
+        <h2 id="auth-title">Sign in</h2>
+        <form id="auth-form" novalidate>
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input
+              id="auth-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="auth-password">Password</label>
+            <input
+              id="auth-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              minlength="8"
+            />
+          </div>
+          <p id="auth-error" class="form-error" hidden role="alert"></p>
+          <div class="actions">
+            <button type="submit" id="auth-submit" class="button">
+              Sign in
+            </button>
+            <button type="button" id="auth-toggle" class="button button-quiet">
+              Create account
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="dashboard-view" hidden>
+        <p id="dashboard-loading" class="status-message" hidden role="status">
+          Loading your subscriptions…
+        </p>
+
+        <div id="summary-block" class="summary-block">
+          <p
+            id="summary-error"
+            class="banner banner-error"
+            hidden
+            role="alert"
+          ></p>
+          <div id="summary-content">
+            <p class="summary-label">Monthly total</p>
+            <p id="monthly-total" class="monthly-total">—</p>
+            <dl class="stat-row">
+              <div>
+                <dt>Yearly cost</dt>
+                <dd id="yearly-total">—</dd>
+              </div>
+              <div>
+                <dt>Active</dt>
+                <dd id="active-count">—</dd>
+              </div>
+              <div>
+                <dt>Trial</dt>
+                <dd id="trial-count">—</dd>
+              </div>
+              <div>
+                <dt>Next renewal</dt>
+                <dd id="next-renewal">—</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <section class="panel" aria-labelledby="category-heading">
+          <h2 id="category-heading">Monthly spending by category</h2>
+          <p id="category-empty" class="status-message" hidden>
+            No category spending yet.
+          </p>
+          <div id="category-bars" class="category-bars"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="upcoming-heading">
+          <h2 id="upcoming-heading">Upcoming renewals</h2>
+          <p id="upcoming-empty" class="status-message" hidden>
+            No renewals in the next 30 days.
+          </p>
+          <ul id="upcoming-list" class="upcoming-list"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="subscriptions-heading">
+          <h2 id="subscriptions-heading">Subscriptions</h2>
+          <p
+            id="subscriptions-error"
+            class="banner banner-error"
+            hidden
+            role="alert"
+          ></p>
+          <p id="subscriptions-empty" class="status-message" hidden>
+            No subscriptions yet. Add one below.
+          </p>
+          <div class="table-wrap">
+            <table id="subscriptions-table" class="subscriptions-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Billing cycle</th>
+                  <th scope="col">Next renewal</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">
+                    <span class="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="subscriptions-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="add-heading">
+          <h2 id="add-heading">Add subscription</h2>
+          <form id="add-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="add-name">Name</label>
+                <input
+                  id="add-name"
+                  name="name"
+                  type="text"
+                  required
+                  maxlength="100"
+                />
+              </div>
+              <div class="field">
+                <label for="add-price">Price</label>
+                <input
+                  id="add-price"
+                  name="price"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="add-currency">Currency</label>
+                <input
+                  id="add-currency"
+                  name="currency"
+                  type="text"
+                  value="USD"
+                  maxlength="3"
+                  minlength="3"
+                  required
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="field">
+                <label for="add-billing-cycle">Billing cycle</label>
+                <select id="add-billing-cycle" name="billingCycle" required>
+                  <option value="MONTHLY">Monthly</option>
+                  <option value="YEARLY">Yearly</option>
+                  <option value="WEEKLY">Weekly</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="add-next-renewal">Next renewal date</label>
+                <input
+                  id="add-next-renewal"
+                  name="nextRenewalDate"
+                  type="date"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="add-category">Category</label>
+                <input
+                  id="add-category"
+                  name="category"
+                  type="text"
+                  maxlength="50"
+                />
+              </div>
+              <div class="field">
+                <label for="add-status">Status</label>
+                <select id="add-status" name="status" required>
+                  <option value="ACTIVE">Active</option>
+                  <option value="TRIAL">Trial</option>
+                  <option value="CANCELED">Canceled</option>
+                </select>
+              </div>
+            </div>
+            <p id="add-error" class="form-error" hidden role="alert"></p>
+            <div class="actions">
+              <button type="submit" class="button">Add subscription</button>
+            </div>
+          </form>
+        </section>
+      </section>
+    </div>
+
+    <script src="/dashboard.js" defer></script>
+  </body>
+</html>
