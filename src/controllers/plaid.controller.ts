@@ -1,5 +1,9 @@
 import type { Request, Response } from "express";
-import { createLinkToken, linkBank } from "../services/plaid.service.js";
+import {
+  createLinkToken,
+  findSubscriptions,
+  linkBank,
+} from "../services/plaid.service.js";
 
 const MAX_PUBLIC_TOKEN_LENGTH = 200;
 const EXCHANGE_FIELDS = new Set<string>(["publicToken"]);
@@ -24,6 +28,15 @@ export async function postExchange(req: Request, res: Response): Promise<void> {
   const publicToken = readPublicTokenBody(req.body);
   const bank = await linkBank(req.userId, publicToken);
   res.status(201).json({ bank });
+}
+
+export async function postSync(req: Request, res: Response): Promise<void> {
+  if (req.userId === undefined) {
+    throw unauthorized("Authentication required.");
+  }
+
+  const result = await findSubscriptions(req.userId);
+  res.status(200).json(result);
 }
 
 function readPublicTokenBody(body: unknown): string {
