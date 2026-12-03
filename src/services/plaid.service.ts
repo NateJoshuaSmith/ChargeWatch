@@ -109,11 +109,35 @@ export async function linkBank(
     plaidConfig.tokenKey,
   );
 
+  const accountsPayload = await plaidRequest("/accounts/get", {
+    client_id: plaidConfig.clientId,
+    secret: plaidConfig.secret,
+    access_token: payload.access_token,
+  });
+
+  if (!isRecord(accountsPayload)) {
+    throw new BankServiceError(
+      new Error("Plaid accounts response was not an object."),
+    );
+  }
+
+  const institutionName =
+    isRecord(accountsPayload.item) &&
+    typeof accountsPayload.item.institution_name === "string"
+      ? accountsPayload.item.institution_name
+      : null;
+
+  const accounts = parseAccounts(accountsPayload.accounts);
+
   const item = await prisma.plaidItem.create({
     data: {
       userId,
       plaidItemId: payload.item_id,
       accessTokenEncrypted,
+      institutionName,
+      accounts: {
+        create: accounts,
+      },
     },
     select: {
       id: true,
@@ -122,6 +146,34 @@ export async function linkBank(
   });
 
   return item;
+}
+
+export async function getLinkedBank(userId: string): Promise<{
+  institutionName: string | null;
+  accounts: { name: string; mask: string | null }[];
+} | null> {
+  const item = await prisma.plaidItem.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      institutionName: true,
+      accounts: {
+        select: {
+          name: true,
+          mask: true,
+        },
+      },
+    },
+  });
+
+  if (item === null) {
+    return null;
+  }
+
+  return {
+    institutionName: item.institutionName,
+    accounts: item.accounts,
+  };
 }
 
 export async function findSubscriptions(
@@ -187,6 +239,70 @@ export async function findSubscriptions(
   });
 
   return { added: result.count };
+}
+
+function parseAccounts(accounts: unknown): {
+  plaidAccountId: string;
+  name: string;
+  mask: string | null;
+  type: string;
+  currency: string;
+}[] {
+  if (!Array.isArray(accounts)) {
+    return [];
+  }
+
+  const rows = [];
+  for (const account of accounts) {
+    const row = parseAccount(account);
+    if (row !== null) {
+      rows.push(row);
+    }
+  }
+  return rows;
+}
+
+function parseAccount(account: unknown): {
+  plaidAccountId: string;
+  name: string;
+  mask: string | null;
+  type: string;
+  currency: string;
+} | null {
+  if (!isRecord(account)) {
+    return null;
+  }
+
+  if (typeof account.account_id !== "string" || account.account_id === "") {
+    return null;
+  }
+
+  if (typeof account.name !== "string" || account.name === "") {
+    return null;
+  }
+
+  if (typeof account.type !== "string" || account.type === "") {
+    return null;
+  }
+
+  const mask = typeof account.mask === "string" ? account.mask : null;
+
+  let currency = "USD";
+  if (
+    isRecord(account.balances) &&
+    typeof account.balances.iso_currency_code === "string" &&
+    account.balances.iso_currency_code !== ""
+  ) {
+    currency = account.balances.iso_currency_code;
+  }
+
+  return {
+    plaidAccountId: account.account_id,
+    name: account.name,
+    mask,
+    type: account.type,
+    currency,
+  };
 }
 
 function parseOutflowStream(

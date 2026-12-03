@@ -3,10 +3,13 @@
 window.createBank = function (helpers) {
   "use strict";
 
+  const linkedBank = document.getElementById("linked-bank");
   const linkBankButton = document.getElementById("link-bank");
   const findButton = document.getElementById("find-subscriptions");
   const bankMessage = document.getElementById("bank-message");
   const bankError = document.getElementById("bank-error");
+
+  let latestLoad = 0;
 
   function showMessage(message) {
     bankMessage.textContent = message;
@@ -20,6 +23,59 @@ window.createBank = function (helpers) {
   function clearMessages() {
     showMessage("");
     showError("");
+  }
+
+  function renderBank(bank) {
+    linkedBank.textContent = "";
+
+    if (bank === null) {
+      const empty = document.createElement("p");
+      empty.textContent = "No bank linked yet.";
+      linkedBank.appendChild(empty);
+      return;
+    }
+
+    if (bank.institutionName === null || bank.institutionName === "") {
+      const missing = document.createElement("p");
+      missing.textContent = "Bank linked. Link it again to see its details.";
+      linkedBank.appendChild(missing);
+      return;
+    }
+
+    const name = document.createElement("p");
+    name.textContent = bank.institutionName;
+    linkedBank.appendChild(name);
+
+    const accounts = bank.accounts || [];
+    for (let i = 0; i < accounts.length; i += 1) {
+      const account = accounts[i];
+      const line = document.createElement("p");
+      if (account.mask) {
+        line.textContent = account.name + " ••" + account.mask;
+      } else {
+        line.textContent = account.name;
+      }
+      linkedBank.appendChild(line);
+    }
+  }
+
+  async function load() {
+    const token = helpers.getToken();
+    latestLoad += 1;
+    const thisLoad = latestLoad;
+
+    try {
+      const data = await helpers.api("/api/plaid/bank");
+      if (helpers.getToken() !== token || thisLoad !== latestLoad) {
+        return;
+      }
+      showError("");
+      renderBank(data.bank);
+    } catch (err) {
+      if (helpers.getToken() === token && thisLoad === latestLoad) {
+        showError(err instanceof Error ? err.message : "Request failed");
+      }
+    }
   }
 
   // The button stays disabled while the request runs, so a double click can't send it twice.
@@ -49,6 +105,7 @@ window.createBank = function (helpers) {
     showMessage(
       "Bank linked. Wait a few seconds, then choose Find subscriptions.",
     );
+    await load();
   }
 
   async function linkBank(token) {
@@ -103,7 +160,9 @@ window.createBank = function (helpers) {
   }
 
   function clear() {
+    latestLoad += 1;
     clearMessages();
+    linkedBank.textContent = "";
   }
 
   linkBankButton.addEventListener("click", function () {
@@ -113,5 +172,5 @@ window.createBank = function (helpers) {
     void runAction(findButton, findSubscriptions);
   });
 
-  return { clear: clear };
+  return { load: load, clear: clear };
 };
