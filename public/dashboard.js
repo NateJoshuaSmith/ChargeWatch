@@ -53,6 +53,12 @@
     refresh: loadDashboard,
   });
 
+  const bank = window.createBank({
+    api: api,
+    getToken: getToken,
+    refresh: loadDashboard,
+  });
+
   function getToken() {
     return sessionStorage.getItem(TOKEN_KEY);
   }
@@ -601,6 +607,7 @@
     latestLoad += 1;
     dashboardLoading.hidden = true;
     households.clear();
+    bank.clear();
     clearChildren(subscriptionsBody);
     clearChildren(categoryBars);
     clearChildren(upcomingList);
