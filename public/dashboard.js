@@ -511,6 +511,7 @@
     subscriptionsError.hidden = true;
 
     void households.load();
+    void bank.load();
     const listPromise = settle(api("/api/subscriptions"));
     const summaryPromise = settle(api("/api/subscriptions/summary"));
     const listResult = await listPromise;

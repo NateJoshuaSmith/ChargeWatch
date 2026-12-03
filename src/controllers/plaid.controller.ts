@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import {
   createLinkToken,
   findSubscriptions,
+  getLinkedBank,
   linkBank,
 } from "../services/plaid.service.js";
 
@@ -18,6 +19,15 @@ export async function postLinkToken(
 
   const linkToken = await createLinkToken(req.userId);
   res.status(200).json({ linkToken });
+}
+
+export async function getBank(req: Request, res: Response): Promise<void> {
+  if (req.userId === undefined) {
+    throw unauthorized("Authentication required.");
+  }
+
+  const bank = await getLinkedBank(req.userId);
+  res.status(200).json({ bank });
 }
 
 export async function postExchange(req: Request, res: Response): Promise<void> {
