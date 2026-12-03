@@ -122,6 +122,36 @@ function parseTwilioConfig(): TwilioConfig | null {
   return { accountSid, authToken, fromNumber, trialTemplate };
 }
 
+export type PlaidConfig = {
+  clientId: string;
+  secret: string;
+  tokenKey: Buffer;
+};
+
+const PLAID_TOKEN_KEY_HEX = /^[0-9a-fA-F]{64}$/;
+
+function parsePlaidConfig(): PlaidConfig | null {
+  const clientId = process.env.PLAID_CLIENT_ID?.trim() ?? "";
+  const secret = process.env.PLAID_SECRET?.trim() ?? "";
+  const tokenKeyRaw = process.env.PLAID_TOKEN_KEY?.trim() ?? "";
+
+  if (tokenKeyRaw !== "" && !PLAID_TOKEN_KEY_HEX.test(tokenKeyRaw)) {
+    throw new Error(
+      "Invalid PLAID_TOKEN_KEY. PLAID_TOKEN_KEY must be exactly 64 hex characters.",
+    );
+  }
+
+  if (clientId === "" || secret === "" || tokenKeyRaw === "") {
+    return null;
+  }
+
+  return {
+    clientId,
+    secret,
+    tokenKey: Buffer.from(tokenKeyRaw, "hex"),
+  };
+}
+
 export const port = parsePort(process.env.PORT);
 export const databaseUrl = parseDatabaseUrl(process.env.DATABASE_URL);
 export const jwtSecret = parseJwtSecret(process.env.JWT_SECRET);
@@ -130,3 +160,4 @@ export const frankfurterBaseUrl = parseFrankfurterBaseUrl(
   process.env.FRANKFURTER_BASE_URL,
 );
 export const twilioConfig = parseTwilioConfig();
+export const plaidConfig = parsePlaidConfig();
