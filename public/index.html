@@ -140,6 +140,29 @@
           </div>
         </section>
 
+        <section class="panel" aria-labelledby="bank-heading">
+          <h2 id="bank-heading">Linked bank</h2>
+          <p class="status-message">
+            Test banks only. Choose First Platypus Bank, username
+            user_transactions_dynamic, any password.
+          </p>
+          <div class="actions">
+            <button type="button" id="link-bank" class="button">
+              Link bank
+            </button>
+            <button type="button" id="find-subscriptions" class="button">
+              Find subscriptions
+            </button>
+          </div>
+          <p id="bank-message" class="live-message" role="status"></p>
+          <p
+            id="bank-error"
+            class="banner banner-error"
+            hidden
+            role="alert"
+          ></p>
+        </section>
+
         <section class="panel" aria-labelledby="households-heading">
           <div class="panel-header">
             <h2 id="households-heading">Households</h2>
@@ -277,8 +300,13 @@
       </section>
     </div>
 
+    <script
+      src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"
+      async
+    ></script>
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/households.js" defer></script>
+    <script src="/bank.js" defer></script>
     <script src="/dashboard.js" defer></script>
   </body>
 </html>

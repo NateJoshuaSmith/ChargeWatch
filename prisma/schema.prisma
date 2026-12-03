@@ -84,10 +84,12 @@ model Subscription {
   category        String?
   status          SubscriptionStatus @default(ACTIVE)
   source          SubscriptionSource @default(MANUAL)
+  plaidKey        String?            @map("plaid_key")
   createdAt       DateTime           @default(now()) @map("created_at")
   updatedAt       DateTime           @updatedAt @map("updated_at")
   reminders       Reminder[]
 
+  @@unique([userId, plaidKey])
   @@index([userId])
   @@index([householdId])
   @@map("subscriptions")
