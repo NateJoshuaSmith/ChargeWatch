@@ -140,6 +140,53 @@
           </div>
         </section>
 
+        <section class="panel" aria-labelledby="households-heading">
+          <div class="panel-header">
+            <h2 id="households-heading">Households</h2>
+            <span id="live-status" class="household-note"></span>
+          </div>
+          <p id="live-message" class="live-message" role="status"></p>
+          <p
+            id="households-error"
+            class="banner banner-error"
+            hidden
+            role="alert"
+          ></p>
+          <p id="households-empty" class="status-message" hidden>
+            You're not in a household yet. Create one, or join with an invite
+            code.
+          </p>
+          <div id="households-list"></div>
+          <div class="form-grid household-forms">
+            <form id="create-household-form" novalidate>
+              <div class="field">
+                <label for="household-name">New household name</label>
+                <input
+                  id="household-name"
+                  name="name"
+                  type="text"
+                  maxlength="100"
+                  autocomplete="off"
+                />
+              </div>
+              <button type="submit" class="button">Create</button>
+            </form>
+            <form id="join-household-form" novalidate>
+              <div class="field">
+                <label for="invite-code">Invite code</label>
+                <input
+                  id="invite-code"
+                  name="inviteCode"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </div>
+              <button type="submit" class="button">Join</button>
+            </form>
+          </div>
+        </section>
+
         <section class="panel" aria-labelledby="add-heading">
           <h2 id="add-heading">Add subscription</h2>
           <form id="add-form" novalidate>
@@ -214,6 +261,12 @@
                   <option value="CANCELED">Canceled</option>
                 </select>
               </div>
+              <div class="field">
+                <label for="add-household">Share with</label>
+                <select id="add-household" name="householdId">
+                  <option value="">Only me</option>
+                </select>
+              </div>
             </div>
             <p id="add-error" class="form-error" hidden role="alert"></p>
             <div class="actions">
@@ -224,6 +277,8 @@
       </section>
     </div>
 
+    <script src="/socket.io/socket.io.js" defer></script>
+    <script src="/households.js" defer></script>
     <script src="/dashboard.js" defer></script>
   </body>
 </html>

@@ -387,3 +387,72 @@ body {
     grid-template-columns: 9rem 1fr 6.5rem;
   }
 }
+
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space);
+}
+
+.live-message {
+  margin: 0;
+}
+
+.live-message:not(:empty) {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.household {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.household-name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.household-heading {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.household-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.household-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.household-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: 0.4rem 0;
+}
+
+.household-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.household-forms {
+  margin-top: 1rem;
+  row-gap: 1.25rem;
+}

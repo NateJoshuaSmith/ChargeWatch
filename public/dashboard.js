@@ -43,6 +43,15 @@
 
   let registerMode = false;
   let slowRequestCount = 0;
+  let latestLoad = 0;
+
+  const households = window.createHouseholds({
+    api: api,
+    getToken: getToken,
+    formatMoney: formatMoney,
+    formatDisplayDate: formatDisplayDate,
+    refresh: loadDashboard,
+  });
 
   function getToken() {
     return sessionStorage.getItem(TOKEN_KEY);
@@ -479,22 +488,28 @@
     renderUpcoming(summary.upcomingRenewals || []);
   }
 
-  async function loadDashboard() {
+  // quiet is true for live updates, so the loading message doesn't flash.
+  async function loadDashboard(quiet) {
+    latestLoad += 1;
+    const thisLoad = latestLoad;
+
     showDashboard();
     showGlobalError("");
-    dashboardLoading.hidden = false;
+    dashboardLoading.hidden = quiet === true;
     summaryError.hidden = true;
     subscriptionsError.hidden = true;
 
+    void households.load();
     const listPromise = settle(api("/api/subscriptions"));
     const summaryPromise = settle(api("/api/subscriptions/summary"));
     const listResult = await listPromise;
     const summaryResult = await summaryPromise;
-    dashboardLoading.hidden = true;
 
-    if (!getToken()) {
+    // Ignore this answer if a newer load or a sign out happened meanwhile.
+    if (thisLoad !== latestLoad) {
       return;
     }
+    dashboardLoading.hidden = true;
 
     let subscriptions = [];
     if (listResult.ok) {
@@ -578,6 +593,9 @@
   }
 
   function clearDashboardData() {
+    latestLoad += 1;
+    dashboardLoading.hidden = true;
+    households.clear();
     clearChildren(subscriptionsBody);
     clearChildren(categoryBars);
     clearChildren(upcomingList);
@@ -613,6 +631,7 @@
     const nextRenewalDate = document.getElementById("add-next-renewal").value;
     const category = document.getElementById("add-category").value.trim();
     const status = document.getElementById("add-status").value;
+    const householdId = document.getElementById("add-household").value;
 
     const amountCents = priceToCents(priceRaw);
     if (amountCents === null || amountCents <= 0) {
@@ -632,6 +651,9 @@
 
     if (category.length > 0) {
       body.category = category;
+    }
+    if (householdId !== "") {
+      body.householdId = householdId;
     }
 
     addSubmit.disabled = true;
