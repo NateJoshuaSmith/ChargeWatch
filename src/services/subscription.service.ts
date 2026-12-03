@@ -291,6 +291,51 @@ export async function deleteSubscription(
   }
 }
 
+export async function advancePastRenewals(now: Date): Promise<number> {
+  const today = utcToday(now);
+
+  const rows = await prisma.subscription.findMany({
+    where: {
+      status: { in: COUNTED_STATUSES },
+      nextRenewalDate: { lt: today },
+    },
+    select: {
+      id: true,
+      billingCycle: true,
+      nextRenewalDate: true,
+      status: true,
+    },
+  });
+
+  let updated = 0;
+
+  for (const row of rows) {
+    const nextRenewalDate = firstRenewalOnOrAfter(
+      row.nextRenewalDate,
+      row.billingCycle,
+      today,
+    );
+
+    const result = await prisma.subscription.updateMany({
+      where: {
+        id: row.id,
+        nextRenewalDate: row.nextRenewalDate,
+        status: row.status,
+      },
+      data: {
+        nextRenewalDate,
+        ...(row.status === SubscriptionStatus.TRIAL
+          ? { status: SubscriptionStatus.ACTIVE }
+          : {}),
+      },
+    });
+
+    updated += result.count;
+  }
+
+  return updated;
+}
+
 export function toPublicSubscription(row: SubscriptionRow): PublicSubscription {
   return {
     id: row.id,
@@ -452,12 +497,73 @@ function compareCurrency(left: string, right: string): number {
 }
 
 function utcRenewalWindow(now: Date): { start: Date; end: Date } {
-  const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  const start = utcToday(now);
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + RENEWAL_WINDOW_DAYS);
   return { start, end };
+}
+
+/** Midnight UTC for the calendar day of `now`. */
+function utcToday(now: Date): Date {
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+}
+
+/** First renewal on or after today, skipping any missed periods. */
+function firstRenewalOnOrAfter(
+  from: Date,
+  cycle: BillingCycle,
+  today: Date,
+): Date {
+  const anchorDay = from.getUTCDate();
+  let periods = 1;
+  let next = addBillingPeriods(from, cycle, periods, anchorDay);
+
+  while (next < today) {
+    periods += 1;
+    next = addBillingPeriods(from, cycle, periods, anchorDay);
+  }
+
+  return next;
+}
+
+/** Add N billing periods from `from`, keeping the original day-of-month. */
+function addBillingPeriods(
+  from: Date,
+  cycle: BillingCycle,
+  periods: number,
+  anchorDay: number,
+): Date {
+  switch (cycle) {
+    case BillingCycle.WEEKLY:
+      return addUtcDays(from, periods * 7);
+    case BillingCycle.MONTHLY:
+      return addUtcMonths(from, periods, anchorDay);
+    case BillingCycle.YEARLY:
+      return addUtcMonths(from, periods * 12, anchorDay);
+  }
+}
+
+/** Add days in UTC. */
+function addUtcDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result;
+}
+
+/** Add months in UTC; clamp to last day when `anchorDay` is missing. */
+function addUtcMonths(date: Date, months: number, anchorDay: number): Date {
+  const totalMonths = date.getUTCMonth() + months;
+  const year = date.getUTCFullYear() + Math.floor(totalMonths / 12);
+  const month = totalMonths % 12;
+  const day = Math.min(anchorDay, daysInUtcMonth(year, month));
+  return new Date(Date.UTC(year, month, day));
+}
+
+/** Last calendar day of a UTC month (0-based month). */
+function daysInUtcMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 }
 
 function isRecordNotFound(error: unknown): boolean {
