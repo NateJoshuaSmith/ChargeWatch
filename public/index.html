@@ -111,6 +111,7 @@
 
         <section class="panel" aria-labelledby="subscriptions-heading">
           <h2 id="subscriptions-heading">Subscriptions</h2>
+          <p id="subscriptions-message" class="live-message" role="status"></p>
           <p
             id="subscriptions-error"
             class="banner banner-error"
@@ -298,6 +299,62 @@
             </div>
           </form>
         </section>
+
+        <section class="panel" aria-labelledby="settings-heading">
+          <h2 id="settings-heading">Settings</h2>
+          <form id="settings-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="settings-email">Email</label>
+                <input id="settings-email" name="email" type="email" readonly />
+              </div>
+              <div class="field">
+                <label for="settings-phone-number">Phone number</label>
+                <input
+                  id="settings-phone-number"
+                  name="phoneNumber"
+                  type="tel"
+                  autocomplete="tel"
+                />
+              </div>
+              <div class="field">
+                <label for="settings-reminder-days"
+                  >Remind me this many days before</label
+                >
+                <input
+                  id="settings-reminder-days"
+                  name="reminderDaysBefore"
+                  type="number"
+                  min="1"
+                  max="14"
+                />
+              </div>
+              <div class="field">
+                <label for="settings-home-currency">Home currency</label>
+                <select id="settings-home-currency" name="homeCurrency">
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="CAD">CAD</option>
+                  <option value="MXN">MXN</option>
+                  <option value="AUD">AUD</option>
+                </select>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" id="settings-save" class="button" disabled>
+                Save
+              </button>
+            </div>
+          </form>
+          <p id="settings-message" class="live-message" role="status"></p>
+          <p
+            id="settings-error"
+            class="banner banner-error"
+            hidden
+            role="alert"
+          ></p>
+        </section>
       </section>
     </div>
 
@@ -308,6 +365,7 @@
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/households.js" defer></script>
     <script src="/bank.js" defer></script>
+    <script src="/settings.js" defer></script>
     <script src="/dashboard.js" defer></script>
   </body>
 </html>

@@ -70,7 +70,7 @@ function readSettingsBody(body: unknown): UserSettingsUpdate {
       settings.phoneNumber = body.phoneNumber;
     } else {
       throw badRequest(
-        "phoneNumber must be null or in E.164 format, like +15551234567.",
+        "Enter a phone number like +15551234567, or leave it blank.",
       );
     }
   }
