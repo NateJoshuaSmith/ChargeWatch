@@ -17,8 +17,15 @@ const PUBLIC_USER_SELECT = {
   role: true,
   homeCurrency: true,
   phoneNumber: true,
+  reminderDaysBefore: true,
   createdAt: true,
 } as const;
+
+export type UserSettingsUpdate = {
+  phoneNumber?: string | null;
+  reminderDaysBefore?: number;
+  homeCurrency?: "USD" | "EUR" | "GBP" | "CAD" | "MXN" | "AUD";
+};
 
 export class EmailAlreadyRegisteredError extends Error {
   readonly statusCode = 409;
@@ -95,6 +102,7 @@ export async function loginUser(email: string, password: string) {
       role: stored.role,
       homeCurrency: stored.homeCurrency,
       phoneNumber: stored.phoneNumber,
+      reminderDaysBefore: stored.reminderDaysBefore,
       createdAt: stored.createdAt,
     },
     token: signToken(stored.id),
@@ -134,11 +142,11 @@ export async function getUserById(id: string) {
   return user;
 }
 
-export async function updatePhoneNumber(id: string, phoneNumber: string) {
+export async function updateSettings(id: string, settings: UserSettingsUpdate) {
   try {
     return await prisma.user.update({
       where: { id },
-      data: { phoneNumber },
+      data: settings,
       select: PUBLIC_USER_SELECT,
     });
   } catch (error: unknown) {
