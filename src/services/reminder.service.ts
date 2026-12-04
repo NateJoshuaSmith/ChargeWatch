@@ -59,6 +59,22 @@ export async function sendRenewalReminder(
   );
 }
 
+export async function sendTestText(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { phoneNumber: true },
+  });
+
+  if (user === null || user.phoneNumber === null) {
+    throw new PhoneNumberRequiredError();
+  }
+
+  await sendSms(
+    user.phoneNumber,
+    "ChargeWatch test: text reminders are working.",
+  );
+}
+
 export async function sendDueReminders(): Promise<{
   due: number;
   sent: number;

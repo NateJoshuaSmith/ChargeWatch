@@ -4,6 +4,7 @@ import {
   updateSettings,
   type UserSettingsUpdate,
 } from "../services/auth.service.js";
+import { sendTestText } from "../services/reminder.service.js";
 
 const E164_PHONE = /^\+[1-9]\d{7,14}$/;
 const HOME_CURRENCY_VALUES = [
@@ -39,6 +40,15 @@ export async function patchMe(req: Request, res: Response): Promise<void> {
   const settings = readSettingsBody(req.body);
   const user = await updateSettings(req.userId, settings);
   res.status(200).json({ user });
+}
+
+export async function postTestText(req: Request, res: Response): Promise<void> {
+  if (req.userId === undefined) {
+    throw unauthorized("Authentication required.");
+  }
+
+  await sendTestText(req.userId);
+  res.status(200).json({ sent: true });
 }
 
 function readSettingsBody(body: unknown): UserSettingsUpdate {
