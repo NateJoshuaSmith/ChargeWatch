@@ -21,40 +21,130 @@
 
       <p id="global-error" class="banner banner-error" hidden role="alert"></p>
 
-      <section id="auth-view" class="panel" hidden>
-        <h2 id="auth-title">Sign in</h2>
-        <form id="auth-form" novalidate>
-          <div class="field">
-            <label for="auth-email">Email</label>
-            <input
-              id="auth-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              required
-            />
+      <section id="auth-view" hidden>
+        <div class="landing-hero">
+          <div class="landing-hero-text">
+            <h2>Know what you're paying for before it renews</h2>
+            <p>
+              Keep your subscriptions and free trials in one place, see what
+              they cost each month, and get a text before they renew.
+            </p>
           </div>
-          <div class="field">
-            <label for="auth-password">Password</label>
-            <input
-              id="auth-password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-              minlength="8"
-            />
+          <div class="panel landing-auth">
+            <h2 id="auth-title">Sign in</h2>
+            <form id="auth-form" novalidate>
+              <div class="field">
+                <label for="auth-email">Email</label>
+                <input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="auth-password">Password</label>
+                <input
+                  id="auth-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                  minlength="8"
+                />
+              </div>
+              <p id="auth-error" class="form-error" hidden role="alert"></p>
+              <div class="actions">
+                <button type="submit" id="auth-submit" class="button">
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  id="auth-toggle"
+                  class="button button-quiet"
+                >
+                  Create account
+                </button>
+              </div>
+            </form>
           </div>
-          <p id="auth-error" class="form-error" hidden role="alert"></p>
-          <div class="actions">
-            <button type="submit" id="auth-submit" class="button">
-              Sign in
-            </button>
-            <button type="button" id="auth-toggle" class="button button-quiet">
-              Create account
-            </button>
+        </div>
+
+        <div class="panel landing-example">
+          <h2>Example dashboard with sample data</h2>
+          <div class="landing-example-grid">
+            <div>
+              <div class="summary-block">
+                <p class="summary-label">Monthly total</p>
+                <p class="monthly-total">$64.97</p>
+              </div>
+              <p class="summary-label">Upcoming</p>
+              <ul class="upcoming-list">
+                <li class="upcoming-item">
+                  <span>Music plan</span>
+                  <span class="upcoming-meta">renews in 3 days · $11.99</span>
+                </li>
+                <li class="upcoming-item">
+                  <span>Gym</span>
+                  <span class="upcoming-meta">renews in 6 days · $25.00</span>
+                </li>
+              </ul>
+            </div>
+            <div class="category-bars">
+              <div class="bar-row">
+                <span class="bar-label">Streaming</span>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: 100%"></div>
+                </div>
+                <span class="bar-amount">$27.98</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-label">Fitness</span>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: 89%"></div>
+                </div>
+                <span class="bar-amount">$25.00</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-label">Music</span>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: 43%"></div>
+                </div>
+                <span class="bar-amount">$11.99</span>
+              </div>
+            </div>
           </div>
-        </form>
+        </div>
+
+        <div class="landing-features">
+          <div class="landing-feature">
+            <h3>One monthly total</h3>
+            <p>Prices in other currencies are converted into yours.</p>
+          </div>
+          <div class="landing-feature">
+            <h3>A text before you're charged</h3>
+            <p>Get a reminder before a renewal or the end of a free trial.</p>
+          </div>
+          <div class="landing-feature">
+            <h3>Shared household plans</h3>
+            <p>Share plans with roommates or family and see changes live.</p>
+          </div>
+          <div class="landing-feature">
+            <h3>Subscriptions found for you</h3>
+            <p>
+              Link a test bank to find recurring payments. Real banks aren't
+              supported.
+            </p>
+          </div>
+        </div>
+
+        <footer class="landing-footer">
+          <p>A student project for CPSC 449 at Cal State Fullerton.</p>
+          <a href="https://github.com/NateJoshuaSmith/ChargeWatch"
+            >View the code on GitHub</a
+          >
+        </footer>
       </section>
 
       <section id="dashboard-view" hidden>

@@ -456,3 +456,123 @@ body {
   margin-top: 1rem;
   row-gap: 1.25rem;
 }
+
+.page:has(#auth-view:not([hidden])) {
+  --max-width: 64rem;
+}
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.landing-hero-text h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.35rem, 5.5vw, 2.1rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.landing-hero-text p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.landing-auth {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.landing-example {
+  min-width: 0;
+}
+
+.landing-example-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.landing-example .summary-block {
+  margin-bottom: 1rem;
+}
+
+.landing-example .upcoming-list {
+  margin-top: 0.35rem;
+}
+
+.landing-example .bar-row {
+  grid-template-columns: minmax(4.5rem, 6.5rem) minmax(0, 1fr) auto;
+}
+
+.landing-features {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.landing-feature h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.landing-feature p {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.landing-footer {
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.landing-footer p {
+  margin: 0 0 0.35rem;
+}
+
+.landing-footer a {
+  color: var(--accent);
+}
+
+@media (min-width: 800px) {
+  .landing-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .landing-hero-text h2 {
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    line-height: 1.1;
+  }
+
+  .landing-example {
+    margin-bottom: 2.5rem;
+  }
+
+  .landing-example-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .landing-features {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem 2rem;
+    margin-bottom: 2.5rem;
+  }
+}
