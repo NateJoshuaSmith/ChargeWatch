@@ -18,7 +18,7 @@ export class PhoneNumberRequiredError extends Error {
   readonly statusCode = 400;
 
   constructor() {
-    super("Add a phone number with PATCH /api/me first.");
+    super("Add a phone number in Settings first.");
     this.name = "PhoneNumberRequiredError";
   }
 }

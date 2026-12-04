@@ -33,6 +33,7 @@
   const upcomingEmpty = document.getElementById("upcoming-empty");
 
   const subscriptionsError = document.getElementById("subscriptions-error");
+  const subscriptionsMessage = document.getElementById("subscriptions-message");
   const subscriptionsEmpty = document.getElementById("subscriptions-empty");
   const subscriptionsTable = document.getElementById("subscriptions-table");
   const subscriptionsBody = document.getElementById("subscriptions-body");
@@ -54,6 +55,12 @@
   });
 
   const bank = window.createBank({
+    api: api,
+    getToken: getToken,
+    refresh: loadDashboard,
+  });
+
+  const settings = window.createSettings({
     api: api,
     getToken: getToken,
     refresh: loadDashboard,
@@ -460,6 +467,16 @@
         });
         actionCell.appendChild(button);
       }
+      if (sub.status !== "CANCELED") {
+        const remindButton = document.createElement("button");
+        remindButton.type = "button";
+        remindButton.className = "button button-quiet";
+        setText(remindButton, "Text me");
+        remindButton.addEventListener("click", function () {
+          void sendReminder(sub.id, remindButton);
+        });
+        actionCell.appendChild(remindButton);
+      }
       tr.appendChild(actionCell);
       subscriptionsBody.appendChild(tr);
     }
@@ -512,6 +529,7 @@
 
     void households.load();
     void bank.load();
+    void settings.load();
     const listPromise = settle(api("/api/subscriptions"));
     const summaryPromise = settle(api("/api/subscriptions/summary"));
     const listResult = await listPromise;
@@ -609,9 +627,11 @@
     dashboardLoading.hidden = true;
     households.clear();
     bank.clear();
+    settings.clear();
     clearChildren(subscriptionsBody);
     clearChildren(categoryBars);
     clearChildren(upcomingList);
+    setText(subscriptionsMessage, "");
     clearSummaryStats();
   }
 
@@ -703,6 +723,40 @@
       await loadDashboard();
     } catch (err) {
       showGlobalError(err instanceof Error ? err.message : "Request failed");
+    }
+  }
+
+  async function sendReminder(subscriptionId, button) {
+    const token = getToken();
+    if (!token) {
+      return;
+    }
+
+    setText(subscriptionsMessage, "");
+    subscriptionsError.hidden = true;
+    setText(subscriptionsError, "");
+    button.disabled = true;
+
+    try {
+      await api(
+        "/api/subscriptions/" + encodeURIComponent(subscriptionId) + "/remind",
+        { method: "POST" },
+      );
+      if (getToken() !== token) {
+        return;
+      }
+      setText(subscriptionsMessage, "Reminder sent.");
+    } catch (err) {
+      if (getToken() !== token) {
+        return;
+      }
+      setText(
+        subscriptionsError,
+        err instanceof Error ? err.message : "Request failed",
+      );
+      subscriptionsError.hidden = false;
+    } finally {
+      button.disabled = false;
     }
   }
 

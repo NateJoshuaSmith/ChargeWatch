@@ -1,8 +1,26 @@
 import type { Request, Response } from "express";
-import { getUserById, updatePhoneNumber } from "../services/auth.service.js";
+import {
+  getUserById,
+  updateSettings,
+  type UserSettingsUpdate,
+} from "../services/auth.service.js";
 
 const E164_PHONE = /^\+[1-9]\d{7,14}$/;
-const PATCH_FIELDS = new Set<string>(["phoneNumber"]);
+const HOME_CURRENCY_VALUES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "CAD",
+  "MXN",
+  "AUD",
+] as const;
+type HomeCurrency = (typeof HOME_CURRENCY_VALUES)[number];
+const PATCH_FIELDS = new Set<string>([
+  "phoneNumber",
+  "reminderDaysBefore",
+  "homeCurrency",
+]);
+const HOME_CURRENCIES = new Set<string>(HOME_CURRENCY_VALUES);
 
 export async function getMe(req: Request, res: Response): Promise<void> {
   if (req.userId === undefined) {
@@ -18,12 +36,12 @@ export async function patchMe(req: Request, res: Response): Promise<void> {
     throw unauthorized("Authentication required.");
   }
 
-  const phoneNumber = readPhoneNumberBody(req.body);
-  const user = await updatePhoneNumber(req.userId, phoneNumber);
+  const settings = readSettingsBody(req.body);
+  const user = await updateSettings(req.userId, settings);
   res.status(200).json({ user });
 }
 
-function readPhoneNumberBody(body: unknown): string {
+function readSettingsBody(body: unknown): UserSettingsUpdate {
   if (!isRecord(body)) {
     throw badRequest("Request body must be an object.");
   }
@@ -34,14 +52,58 @@ function readPhoneNumberBody(body: unknown): string {
     }
   }
 
-  if (
-    typeof body.phoneNumber !== "string" ||
-    !E164_PHONE.test(body.phoneNumber)
-  ) {
-    throw badRequest("phoneNumber must be in E.164 format, like +15551234567.");
+  if (Object.keys(body).length === 0) {
+    throw badRequest(
+      "At least one field is required: phoneNumber, reminderDaysBefore, or homeCurrency.",
+    );
   }
 
-  return body.phoneNumber;
+  const settings: UserSettingsUpdate = {};
+
+  if ("phoneNumber" in body) {
+    if (body.phoneNumber === null) {
+      settings.phoneNumber = null;
+    } else if (
+      typeof body.phoneNumber === "string" &&
+      E164_PHONE.test(body.phoneNumber)
+    ) {
+      settings.phoneNumber = body.phoneNumber;
+    } else {
+      throw badRequest(
+        "Enter a phone number like +15551234567, or leave it blank.",
+      );
+    }
+  }
+
+  if ("reminderDaysBefore" in body) {
+    if (
+      typeof body.reminderDaysBefore !== "number" ||
+      !Number.isInteger(body.reminderDaysBefore) ||
+      body.reminderDaysBefore < 1 ||
+      body.reminderDaysBefore > 14
+    ) {
+      throw badRequest(
+        "reminderDaysBefore must be a whole number from 1 to 14.",
+      );
+    }
+
+    settings.reminderDaysBefore = body.reminderDaysBefore;
+  }
+
+  if ("homeCurrency" in body) {
+    if (
+      typeof body.homeCurrency !== "string" ||
+      !HOME_CURRENCIES.has(body.homeCurrency)
+    ) {
+      throw badRequest(
+        "homeCurrency must be one of: USD, EUR, GBP, CAD, MXN, AUD.",
+      );
+    }
+
+    settings.homeCurrency = body.homeCurrency as HomeCurrency;
+  }
+
+  return settings;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
