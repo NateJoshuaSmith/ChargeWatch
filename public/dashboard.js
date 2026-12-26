@@ -250,8 +250,8 @@
   function updateAuthMode() {
     if (registerMode) {
       setText(authTitle, "Create account");
-      setText(authSubmit, "Create account");
-      setText(authToggle, "Sign in");
+      setText(authSubmit, "Submit");
+      setText(authToggle, "Back");
       authPassword.setAttribute("autocomplete", "new-password");
     } else {
       setText(authTitle, "Sign in");
@@ -607,6 +607,9 @@
       });
       setToken(data.token);
       authForm.reset();
+      // Show the sign in form, not the create account form, after signing out.
+      registerMode = false;
+      updateAuthMode();
       await loadDashboard();
     } catch (err) {
       showAuthError(err instanceof Error ? err.message : "Request failed");
